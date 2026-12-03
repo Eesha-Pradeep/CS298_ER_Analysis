@@ -2,6 +2,10 @@
 
 A Python script for comparing genomic binding peak intervals between MCF7 and MCF10A datasets and counting overlapping peaks per chromosome in Google Colab.
 
+## Research Goal
+
+This analysis investigates whether there is high genomic overlap between Estrogen Receptor (ER) binding sites in breast cancer cells (**MCF7**) and Glucocorticoid Receptor (GR) binding sites in non-tumorigenic mammary epithelial cells (**MCF10A**). Strong overlap supports the hypothesis that during cancer development, ER occupies genomic binding positions normally bound by GR, preventing GR from attaching at those loci.
+
 ## Overview
 
 This initial version loads tab-delimited peak interval files for MCF7 (`cis_GR_CS_MCF7_s1_peaks.txt`) and MCF10A (`cis_GR_CS_MCF10A_s1_peaks.txt`), filters the top 5,000 MCF10A peaks by frequency score (`freq`), and identifies overlapping intervals between the two datasets across naturally ordered chromosomes (`chr1`–`chr22`, `chrX`, etc.).
