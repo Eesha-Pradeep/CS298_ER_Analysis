@@ -1,18 +1,30 @@
 # ER Analysis
 
-Python scripts in Google Colab for comparing genomic binding peak intervals across Estrogen Receptor (ERα) and Glucocorticoid Receptor (GR) datasets in MCF7 and MCF10A cells.
+Python pipeline in Thonny for standardizing heterogeneous genomic peak datasets and computing pairwise interval overlaps across `ESR1` ChIP-seq / peak files.
 
 ## Research Goal
 
-This analysis investigates whether there is high genomic overlap between Estrogen Receptor (ER) binding sites in breast cancer cells (**MCF7**) and Glucocorticoid Receptor (GR) binding sites in non-tumorigenic mammary epithelial cells (**MCF10A**). Strong overlap supports the hypothesis that during cancer development, ER occupies genomic binding positions normally bound by GR, preventing GR from attaching at those loci.
+This project investigates Estrogen Receptor (`ESR1`) genomic binding patterns across breast, bone, and endometrial datasets and supports broader nuclear receptor crosstalk comparisons (such as whether Estrogen Receptors occupy or compete with Glucocorticoid Receptor binding positions during cancer development).
 
 ## Overview
 
-The repository evolves from a baseline chromosome-level interval comparison and 3-way Venn diagram analysis into a full end-to-end Google Colab pipeline that extracts `.zip` archives, standardizes heterogeneous peak files (`.bed`, `.txt`, `.bedgraph`, `.bdg`, `.xls`) with `int64` numeric coordinates to avoid spreadsheet numeric parsing and 15-digit rounding limits, filters top-5,000 peaks by score, annotates pairwise peak overlaps via `funA`, writes summary reports, and bundles outputs into `esr_pipeline_outputs.zip`.
+Earlier iterations of this project ran in **Google Colab**, where files lived under `/content`, archives were uploaded directly into the notebook session, and core data packages came pre-installed. Moving to a local **Thonny** workflow changes how paths, input folders, and dependencies behave:
+
+- **Relative Local Paths vs. Colab `/content`:** The Thonny script resolves paths relative to the `.py` file's location (`__file__`, falling back to `os.getcwd()` if unsaved) and reads directly from `ESR_Files/` rather than `/content/ESR_data` or auto-extracting `.zip` uploads. Make sure `ESR_Files/` sits beside the script and any `.gz` archives (such as `GSM1858653` and `GSM1556929`) are decompressed before running.
+- **Local Package Management:** Unlike Google Colab, Thonny's local Python environment does not ship with every scientific or spreadsheet reader library pre-configured, so dependencies must be installed explicitly into Thonny's interpreter.
+- **Large File Runtime:** ChIP-seq peak and bedgraph files can be very large, so parsing raw files, sorting scores, and running pairwise interval comparisons across multiple datasets may take noticeable time to complete.
+
+The script cleans comment, header, and track lines, standardizes coordinates and signal scores (`chr`, `start`, `end`, `peak`, `pileup`) using `int64` types to prevent spreadsheet numeric parsing and 15-digit rounding issues, filters each dataset to its top 5,000 peaks by `pileup`, runs pairwise genomic interval intersection checks via `funA`, writes annotated tables and intersection summaries, and bundles outputs into `esr_pipeline_outputs.zip`.
+
+## Project Structure
+
+- `ESR_Files/` — Input folder containing raw peak/signal files (`.bed`, `.txt`, `.bedgraph`, `.bdg`, `.xls`).
+- `csv_output/`, `standardized_raw_data/`, `uniform_top5000/`, `annotated_top5000/` — Generated intermediate and annotated CSV outputs.
+- `peak_intersections.txt`, `peak_intersections_unique.txt`, `esr_pipeline_outputs.zip` — Generated summary reports and output archive.
 
 ## Data Sources
 
-Input `ESR1` peak and signal datasets are sourced from NCBI GEO (see `sources.txt` for full details):
+Input `ESR1` datasets are sourced from NCBI GEO:
 
 | # | Dataset Name | GEO Accession | Original File Name |
 |---|---|---|---|
@@ -29,25 +41,23 @@ Input `ESR1` peak and signal datasets are sourced from NCBI GEO (see `sources.tx
 
 ## What This Code Does
 
-### 1. Archive Extraction & File Discovery
-- Clears and recreates working output folders (`extracted_esr_data/`, `csv_output/`, `standardized_raw_data/`, `uniform_top5000/`, `annotated_top5000/`) and waits for `.zip` file stability before extraction.
-- Locates `.zip` archives in the working directory and under `ESR_data/`, extracts them into `extracted_esr_data/`, and skips `__MACOSX` folders, `._` metadata files, and duplicate filenames.
+1. **Discovers & Reads Input Files (`ESR_Files/`):**
+   - Walks `ESR_Files/` (next to the script) while skipping `__MACOSX` folders and `._` metadata files.
+   - Supports `.bed`, `.txt`, `.bedgraph`, `.bdg`, and `.xls` (with a text-parser fallback for `.xls`), stripping blank lines and lines starting with `#`, `track`, or `browser`.
+2. **Standardizes Schema & Preserves Numeric Precision (`int64`):**
+   - Auto-detects headered files (`start`, `end`, and a `pileup` or `freq` column) vs. headerless positional files (`[0, 1, 2, 4]` or `[0, 1, 2, 3]`).
+   - Strips leading `chr` prefixes (case-insensitive), keeps valid integer chromosomes, coerces `start`, `end`, and `pileup` to numeric values (`int64` for coordinates and chromosome numbers), assigns 1-based `peak` IDs, and saves intermediate tables to `csv_output/` and `standardized_raw_data/`.
+3. **Filters Top 5,000 Peaks per Dataset:**
+   - Sorts standardized rows descending by `pileup` and saves the top 5,000 rows per file to `uniform_top5000/`.
+4. **Computes Pairwise Peak Overlaps (`funA`) & Packages Outputs:**
+   - Compares every pair of top-5,000 datasets on matching chromosomes (`min(start, end)` to `max(start, end)`), counting how many peaks in `df1` overlap at least one peak in `df2` and adding columns of comma-separated matching `peak` IDs (`0` if none).
+   - Writes annotated tables to `annotated_top5000/`, saves ordered and unique pair counts to `peak_intersections.txt` and `peak_intersections_unique.txt`, and archives outputs in `esr_pipeline_outputs.zip`.
 
-### 2. Schema Standardization & Numeric Precision (`int64`)
-- Reads `.bed`, `.txt`, `.bedgraph`, `.bdg`, and `.xls` files (with a text-parser fallback for `.xls`), strips blank lines and lines starting with `#`, `track`, or `browser`, and saves raw CSVs to `csv_output/`.
-- Auto-detects headered files (`start` and `end` columns plus a `pileup` or `freq` column) vs. headerless positional files (`[0, 1, 2, 4]` or `[0, 1, 2, 3]`).
-- Normalizes chromosome labels by stripping leading `chr` prefixes, keeps integer chromosomes, casts coordinates and peak IDs to `int64` to avoid spreadsheet numeric parsing and 15-digit precision limits, assigns 1-based `peak` numbers, and writes `standardized_raw_data/` plus top-5,000 `pileup` tables to `uniform_top5000/`.
+## Running in Thonny
 
-### 3. Pairwise Peak Intersection & Annotation (`funA`)
-- Compares every pair of top-5,000 files on matching chromosomes (`min(start, end)` to `max(start, end)`), counting how many peaks in `df1` overlap at least one peak in `df2` and recording semicolon-delimited matching peak IDs (`0` if none).
-- Saves annotated tables to `annotated_top5000/`, writes full and unique pair counts to `peak_intersections.txt` and `peak_intersections_unique.txt`, and packages all outputs into `esr_pipeline_outputs.zip`.
-
-### 4. Earlier Exploratory Scripts (Baseline & 3-Way Venn)
-- **Baseline MCF7 vs. Top-5,000 MCF10A Overlap:** Counts overlapping intervals across naturally ordered chromosomes (`chr1`–`chr22`, `chrX`).
-- **3-Way GR & ERα Venn Analysis:** Computes exclusive and shared peak counts across **GR MCF7**, **top-5,000 GR MCF10A**, and **ERα** and plots an unweighted 3-way Venn diagram via `matplotlib-venn`.
-
-## Running in Google Colab
-
-1. Open your notebook in [Google Colab](https://colab.research.google.com/).
-2. In the left **Files** sidebar, upload your `.zip` archive or peak files (`ESR_data/` folder or standalone files) into `/content` and wait for upload spinners to finish.
-3. Run the pipeline cell (`pandas` is pre-installed in Colab; `matplotlib-venn` is only needed if running the earlier 3-way Venn script) and download `esr_pipeline_outputs.zip` from `/content` when finished.
+1. Install the required libraries into Thonny's Python environment (`Tools -> Manage packages...` or `pip install pandas xlrd biopython`):
+   - `pandas`
+   - `xlrd`
+   - `biopython`
+2. Save the Python script in your project folder and create an `ESR_Files/` subfolder beside it containing your peak files (decompress any `.gz` files such as `GSM1858653` and `GSM1556929` first if not already extracted).
+3. Click **Run** in Thonny and allow extra time if your input files are large; generated folders (`csv_output/`, `standardized_raw_data/`, `uniform_top5000/`, `annotated_top5000/`), summary `.txt` files, and `esr_pipeline_outputs.zip` will appear in the script folder.
