@@ -8,7 +8,7 @@ This analysis investigates whether there is high genomic overlap between Estroge
 
 ## Overview
 
-The repository starts with a baseline chromosome-level interval comparison between MCF7 and top-5,000 MCF10A peaks (`cis_GR_CS_MCF7_s1_peaks.txt` and `cis_GR_CS_MCF10A_s1_peaks.txt`) and expands to a 3-way peak overlap and Venn diagram analysis across **GR MCF7** (`GRMCF7.txt`), **top-5,000 GR MCF10A** (`GRMCF10A.txt`), and **ERα** (`ERMCF7.txt`).
+The repository starts with a baseline chromosome-level interval comparison between MCF7 and top-5,000 MCF10A peaks, expands to a 3-way peak overlap and Venn diagram analysis across **GR MCF7**, **top-5,000 GR MCF10A**, and **ERα**, adds per-peak overlap count annotations (`*_modified.txt`), and scales to batch-standardizing multi-format peak files (`ESR_data`) into uniform top-5,000 CSV tables.
 
 ## Data Sources
 
@@ -32,8 +32,17 @@ Input peak datasets are sourced from NCBI GEO (see `sources.txt` for full links)
 2. **Computes Interval Overlaps (`has_overlap`):** Flags whether each peak in a reference dataset overlaps at least one peak in a comparison dataset on the same chromosome.
 3. **Partitions Regions & Plots Venn Diagram:** Calculates exclusive and shared peak counts across **GR MCF7**, **GR MCF10A (top 5,000)**, and **ERα**, prints the region counts dictionary, and plots an unweighted 3-way Venn diagram using `matplotlib-venn`.
 
+### 3. Per-Peak Overlap Count Annotation (`*_modified.txt`)
+1. **Standardizes Input Filenames:** Renames raw GEO/peak filenames (`cis_GR_CS_MCF7_s1_peaks.txt`, `cis_GR_CS_MCF10A_s1_peaks.txt`, and `GSM2736193_Chunyan_ERa_etoh_vs_Input_peaks.txt`) to `GRMCF7.txt`, `GRMCF10A.txt`, and `ERMCF7.txt`.
+2. **Flags Top-5,000 `GRMCF10A` Peaks:** Adds an `in_top5000` boolean column to `GRMCF10A` while keeping the full dataset intact for annotation.
+3. **Counts Overlaps & Exports Modified Files:** Computes per-row overlap counts (`n_overlap_<dataset>`) against each of the other two datasets, adds a `1`/`0` `overlap_both` flag, and exports `GRMCF7_modified.txt`, `GRMCF10A_modified.txt`, and `ERMCF7_modified.txt`.
+
+### 4. Batch Peak Standardization & Top-5,000 Filtering (`ESR_data`)
+1. **Walks Input Directory:** Traverses `ESR_data` for `.bed`, `.txt`, and `.xls` files (with an Excel-to-tab-delimited fallback) and saves intermediate raw CSVs to `csv_output/`.
+2. **Auto-Detects Schemas:** Checks whether files contain `start`/`end` headers or use headerless positional columns (`[0, 1, 2, 4]`), mapping score columns (`pileup` or `freq`) to a unified `pileup` column.
+3. **Filters & Exports Top 5,000 Peaks:** Preserves clean string chromosome labels (`chr1`, `chrX`, etc.), filters numeric `pileup` scores, sorts descending, and saves the top 5,000 peaks per file to `uniform_top5000/`.
+
 ## Running in Google Colab
 
 1. Open a new notebook in [Google Colab](https://colab.research.google.com/).
-2. In the left sidebar, click the **Files** (folder) icon and upload your input files (`GRMCF7.txt`, `GRMCF10A.txt`, and `ERMCF7.txt` for the 3-way analysis) into `/content`. *(Wait until the upload spinners finish completely before running cells.)*
-3. Ensure required packages are available (`pandas` and `matplotlib` are pre-installed in Colab; the 3-way script installs `matplotlib-venn` via `!pip install -q matplotlib-venn`), then run the cell.
+2. In the left sidebar, click the **Files** (folder) icon and upload your input files (`GRMCF7.txt`, `GRMCF10A.txt`, and `ERMCF7.txt`,
