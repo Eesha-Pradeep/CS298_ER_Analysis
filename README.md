@@ -27,7 +27,7 @@ A companion FASTA-splitting script discovers whichever single `.fna` file is pla
 ├── 01_ingest_and_standardize.py          # Ingests ESR_Files/, lifts hg19->hg38, merges contiguous bins, exports top 5,000
 ├── 02_intersect_and_annotate.py          # Computes pairwise same-chr overlaps via funA & writes intersection summaries
 ├── 03_bundle_outputs.py                  # Bundles output folders and summary .txt files into esr_pipeline_outputs.zip
-├── parser.py         # Finds the single .fna file in this folder & splits primary chrs into chromosomes_fna/
+├── parser.py                               # Finds the single .fna file in this folder & splits primary chrs into chromosomes_fna/
 ├── GCF_000001405.40_GRCh38.p14_genomic.fna  # Place the GCF NCBI RefSeq .fna file directly in the script folder (do not place GCA_ here)
 ├── ESR_Files/                            # Place raw input peak/signal files (.bed, .txt, .bedgraph, .bdg, .xls) here
 ├── csv_output/                           # Generated intermediate CSVs from raw input files
@@ -95,6 +95,7 @@ Reference chromosome/assembly sequences come from [NCBI Datasets `GCF_000001405.
    - `certifi`
    - `liftover`
    - `biopython`[cite: 2]
+   - `openpyxl`
 2. Set up your project folder:
    - Save `pipeline_config.py`, `01_ingest_and_standardize.py`, `02_intersect_and_annotate.py`, `03_bundle_outputs.py`, and the chromosome-splitting script in your project folder[cite: 1, 2].
    - Create `ESR_Files/` beside the scripts and put your active peak files inside (decompressing any `.gz` files such as `GSM1858653` first)[cite: 1, 2].
